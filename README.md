@@ -29,6 +29,32 @@ $ ln -s ~/os/circlefiles/.bashrc ~/.bashrc
 $ ln -s ~/os/circlefiles/.bash_profile ~/.bash_profile
 ```
 
+### Herdr and Pi
+
+Install `hc` and `pi` and sign in to Pi on each machine. The Mac playbook links
+five Herdr roles and the Pi delegation skill. For manual setup from this checkout
+(without replacing existing files):
+
+```sh
+cd ~/os/circlefiles
+mkdir -p ~/.config/herdr-core/templates ~/.pi/agent/skills/herdr
+ln -s "$PWD"/.config/herdr-core/pi.sh ~/.config/herdr-core/
+ln -s "$PWD"/.config/herdr-core/templates/*.md ~/.config/herdr-core/templates/
+ln -s "$PWD"/.pi/agent/skills/herdr/SKILL.md ~/.pi/agent/skills/herdr/
+hc templates
+```
+
+Start Pi inside Herdr (or `/reload` an existing Pi session), then try:
+
+```text
+/skill:herdr Run two researchers on this repo: one on setup and one on tests. Summarize both.
+```
+
+The launcher tries Pi on PATH, then checks nvm installations if needed.
+Roles use each machine's default Pi model. Read-only instructions are prompts,
+not a sandbox. Children have independent conversations but share the working
+tree unless given different directories. Use `hc ls --table` to see live agents.
+
 ## ansible work
 
 There are ansible playbooks for different servers, primarily the piper homebase

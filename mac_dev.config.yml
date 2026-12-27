@@ -17,6 +17,13 @@ dotfiles_files:
   - .nvmrc
   - .config/nvim/init.vim
   - .config/nvim/coc-settings.json
+  - .config/herdr-core/pi.sh
+  - .config/herdr-core/templates/advisor.md
+  - .config/herdr-core/templates/implementer.md
+  - .config/herdr-core/templates/planner.md
+  - .config/herdr-core/templates/researcher.md
+  - .config/herdr-core/templates/reviewer.md
+  - .pi/agent/skills/herdr/SKILL.md
 
 dockitems_remove:
   - Contacts
