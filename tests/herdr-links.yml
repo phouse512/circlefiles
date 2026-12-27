@@ -1,0 +1,12 @@
+---
+- name: Exercise the Mac dotfiles link role without the rest of the Mac playbook
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  become: false
+  vars_files:
+    - ../mac_dev.config.yml
+  vars:
+    ansible_python_interpreter: "{{ ansible_playbook_python }}"
+  roles:
+    - geerlingguy.dotfiles
