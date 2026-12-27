@@ -5,6 +5,8 @@
     state: directory
   loop:
     - ~/.config/nvim
+    - ~/.config/herdr-core/templates
+    - ~/.pi/agent/skills/herdr
     - ~/.nvm
     - ~/.ssh
     - ~/os
