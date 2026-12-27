@@ -1,0 +1,118 @@
+---
+# The Mac play can gather facts with become; use the unprivileged HOME instead.
+- name: Find the non-root development user's home
+  become: false
+  ansible.builtin.shell: |
+    if [ "$(/usr/bin/id -u)" = 0 ] || [ -z "$HOME" ]; then
+      echo 'Run the Herdr bootstrap as the development user, not as root.' >&2
+      exit 1
+    fi
+    printf '%s\n' "$HOME"
+  register: herdr_user_home
+  check_mode: false
+  changed_when: false
+
+- name: Bootstrap the user-local Herdr and Pi CLIs
+  become: false
+  vars:
+    herdr_local: "{{ herdr_user_home.stdout }}/.local"
+  environment:
+    PATH: "{{ herdr_local }}/bin:{{ ansible_env.PATH }}:/opt/homebrew/bin:/usr/local/bin"
+  block:
+    - name: Look for Herdr without replacing existing commands or aliases
+      ansible.builtin.shell: |
+        if command -v hc >/dev/null 2>&1; then
+          version=$(hc --version) || exit 1
+          case "$version" in
+            'hc '*) printf '%s\n' "$version" ;;
+            *) echo 'hc on PATH is not Herdr; resolve the name conflict first.' >&2; exit 1 ;;
+          esac
+        else
+          for path in "$HOME/.local/bin/hc" "$HOME/.local/bin/herdr-core"; do
+            if [ -e "$path" ] || [ -L "$path" ]; then
+              echo "Found $path without a working hc; repair it before bootstrapping." >&2
+              exit 1
+            fi
+          done
+        fi
+      register: herdr_version
+      check_mode: false
+      changed_when: false
+
+    - name: Install Herdr Core only when absent
+      when: not ansible_check_mode and not herdr_version.stdout
+      block:
+        - name: Fetch the official Herdr Core installer
+          ansible.builtin.uri:
+            url: https://releases.herdr.dev/core/install.sh
+            return_content: true
+          register: herdr_installer
+
+        - name: Run the Herdr Core fresh installer
+          ansible.builtin.command:
+            argv: [/bin/sh]
+            stdin: "{{ herdr_installer.content }}"
+          environment:
+            HC_INSTALL_DIR: "{{ herdr_local }}/bin"
+            HERDR_RELEASES_URL: https://releases.herdr.dev
+            HC_VERSION: ''
+            HC_BUNDLE_ONLY: '0'
+
+        - name: Verify the installed hc command
+          ansible.builtin.command:
+            argv: ["{{ herdr_local }}/bin/hc", --version]
+          register: herdr_installed_version
+          failed_when: herdr_installed_version.rc != 0 or not herdr_installed_version.stdout.startswith('hc ')
+          changed_when: false
+
+    - name: Check for a working Pi on PATH or under nvm
+      ansible.builtin.command:
+        argv: [/bin/bash, "{{ playbook_dir }}/.config/herdr-core/pi.sh", --version]
+      register: herdr_pi_version
+      check_mode: false
+      changed_when: false
+      failed_when: herdr_pi_version.rc not in [0, 1]
+
+    - name: Install Pi only when no working instance was found
+      when: not ansible_check_mode and herdr_pi_version.rc == 1
+      block:
+        - name: Check for a conflicting user-local Pi executable
+          ansible.builtin.stat:
+            path: "{{ herdr_local }}/bin/pi"
+            follow: false
+          register: herdr_pi_local
+
+        - name: Refuse to replace an existing user-local Pi executable
+          ansible.builtin.assert:
+            that: not herdr_pi_local.stat.exists
+            fail_msg: Repair or move the existing ~/.local/bin/pi before bootstrapping.
+
+        - name: Require Node.js 22.19 or newer for Pi
+          ansible.builtin.command:
+            argv:
+              - node
+              - -e
+              - >-
+                const [major, minor] = process.versions.node.split('.').map(Number);
+                if (major < 22 || (major === 22 && minor < 19)) {
+                  console.error('Pi requires Node.js 22.19 or newer (for example, Homebrew node).');
+                  process.exit(1);
+                }
+          changed_when: false
+
+        - name: Install Pi from the official npm package without lifecycle scripts
+          ansible.builtin.command:
+            argv:
+              - npm
+              - install
+              - --global
+              - --prefix
+              - "{{ herdr_local }}"
+              - --registry=https://registry.npmjs.org
+              - --ignore-scripts
+              - '@earendil-works/pi-coding-agent'
+
+        - name: Verify the installed Pi command
+          ansible.builtin.command:
+            argv: ["{{ herdr_local }}/bin/pi", --version]
+          changed_when: false

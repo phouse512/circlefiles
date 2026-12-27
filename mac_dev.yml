@@ -40,6 +40,9 @@
       tags: ['auth']
     - import_tasks: tasks/node.yml
       tags: ['node']
+    - import_tasks: tasks/herdr.yml
+      when: ansible_system == 'Darwin'
+      tags: ['herdr']
     - import_tasks: tasks/amper.yml
       tags: ['amper']
 

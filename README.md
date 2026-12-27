@@ -31,9 +31,28 @@ $ ln -s ~/os/circlefiles/.bash_profile ~/.bash_profile
 
 ### Herdr and Pi
 
-Install `hc` and `pi` and sign in to Pi on each machine. The Mac playbook links
-five Herdr roles and the Pi delegation skill. For manual setup from this checkout
-(without replacing existing files):
+The Mac playbook installs `hc` and `pi` if they aren't already working, and
+its dotfiles role links five Herdr templates and the Pi delegation skill. To run
+just the CLI bootstrap on a Mac with the usual Ansible prerequisites and Node.js
+22.19+ and npm (the full playbook installs Homebrew `node`):
+
+```sh
+ansible-playbook mac_dev.yml --tags herdr --ask-vault-pass
+export PATH="$HOME/.local/bin:$PATH"
+hc --version
+pi --version
+```
+
+Run as your development user, not with `sudo`. Add `--check` to probe for
+existing installations without downloading or installing anything. The bootstrap
+uses the [official Herdr Core installer](https://herdr.dev/core/) and Pi's
+[official npm package](https://github.com/earendil-works/pi#getting-started)
+(with lifecycle scripts disabled). New installs use `~/.local/bin`; add it to
+your shell's PATH as needed. An existing working nvm Pi is kept; select its Node
+version with nvm if you also want to run `pi` directly. Reruns don't upgrade
+working installations or change your shell profile. Sign in to Pi separately.
+
+For manual link setup from this checkout (without replacing existing files):
 
 ```sh
 cd ~/os/circlefiles
@@ -54,6 +73,13 @@ The launcher tries Pi on PATH, then checks nvm installations if needed.
 Roles use each machine's default Pi model. Read-only instructions are prompts,
 not a sandbox. Children have independent conversations but share the working
 tree unless given different directories. Use `hc ls --table` to see live agents.
+
+Run `python3 tests/herdr_smoke.py -v` to check the links and launcher offline.
+The link test needs Ansible and the `geerlingguy.dotfiles` role from
+`requirements.yml` (set `ANSIBLE_ROLES_PATH` if installed elsewhere). It uses a
+local checkout of `HEAD` and a temporary home. For just the launcher tests with
+fake executables, run `python3 tests/herdr_smoke.py -v LauncherSmoke`. Neither
+starts Herdr or Pi, installs packages, nor modifies your real home.
 
 ## ansible work
 
